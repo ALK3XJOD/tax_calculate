@@ -1,0 +1,542 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VAT Billing Calculator</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #2c2f33;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      color: #d3d3d3;
+    }
+    .container {
+      background: #23272a;
+      border-radius: 12px;
+      padding: 40px 45px;
+      box-shadow: 0 12px 25px rgba(0, 0, 0, 0.6);
+      max-width: 480px;
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #444c56;
+    }
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      color: #7289da;
+      font-size: 2rem;
+      font-weight: 700;
+      text-shadow: 0 0 8px #7289da50;
+    }
+    label {
+      display: block;
+      margin-top: 20px;
+      font-weight: 600;
+      color: #b9bbbe;
+      font-size: 1rem;
+    }
+    input[list], input[type="number"] {
+      width: 100%;
+      padding: 12px 14px;
+      margin-top: 8px;
+      border: 1.8px solid #99aab5;
+      border-radius: 8px;
+      font-size: 16px;
+      background: #2c2f33;
+      color: #d3d3d3;
+      box-sizing: border-box;
+    }
+    input[list]:focus, input[type="number"]:focus {
+      border-color: #7289da;
+      box-shadow: 0 0 8px #7289da80;
+      outline: none;
+      background: #36393f;
+    }
+    input[readonly] {
+      background: #1e2227;
+      color: #bbb;
+    }
+    button {
+      margin-top: 30px;
+      width: 100%;
+      padding: 14px;
+      background: #7289da;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 12px #7289da80;
+    }
+    button:hover {
+      background: #5b6eae;
+      box-shadow: 0 8px 18px #5b6eaecc;
+    }
+    .result {
+      margin-top: 30px;
+      background: #2c2f33;
+      border-radius: 12px;
+      padding: 25px 30px;
+      font-size: 16px;
+      line-height: 1.6;
+      white-space: pre-line;
+      min-height: 140px;
+      border: 1px solid #444c56;
+      font-family: 'Consolas', monospace;
+    }
+    .error {
+      color: #e05555;
+      font-weight: 700;
+      margin-top: 15px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>VAT Billing Calculator</h1>
+    <form id="vatForm">
+      <label for="item">Item Name</label>
+      <input list="items" id="item" placeholder="Search or select item" required />
+      <datalist id="items"></datalist>
+
+      <label for="price">Price per Unit (with tax)</label>
+      <input type="number" id="price" readonly />
+
+      <label for="qty">Quantity</label>
+      <input type="number" id="qty" min="1" placeholder="Enter quantity" required />
+
+      <button type="submit">Calculate</button>
+    </form>
+
+    <div id="error" class="error"></div>
+    <div id="result" class="result" tabindex="0"></div>
+  </div>
+
+  <script>
+    // Items with prices
+    const itemsWithPrices = {
+      "Chatpate": 150,
+      "Dry Papad": 55,
+      "Masala Papad": 195,
+      "Waiwai Sadeko": 125,
+      "French Fries": 175,
+      "Veg Pakauda": 185,
+      "Chips Chilly": 235,
+      "Paneer Chilly": 375,
+      "Mushroom Chilly": 235,
+      "Aalu Sandheko": 175,
+      "Paneer Pakauda": 295,
+      "Peanut Sandheko": 175,
+      "Cashew Nut Fried (100gm)": 335,
+      "Mutton Taas": 415,
+      "Mutton Chilly": 445,
+      "Mutton Sadheko": 415,
+      "Mutton Chhoila": 415,
+      "Mutton Sekuwa": 415,
+      "Fish Sizzler": 455,
+      "Veg. Sizzler": 355,
+      "Chicken Sizzler": 455,
+      "Chicken Chhoila": 295,
+      "Haas Ko Chhoila": 345,
+      "Mushroom Chhoila": 255,
+      "Fish Fry": 345,
+      "Prawn Fry": 555,
+      "Fish Chilly": 345,
+      "Fish Finger": 345,
+      "Fish & Chips": 415,
+      "Prawn Chilly": 575,
+      "Grill Fish (Per Kg)": 845,
+      "Local Dry Prawn Fry": 295,
+      "Veg Wrap": 185,
+      "Paneer Wrap": 245,
+      "Chicken Wrap": 225,
+      "Mushroom Wrap": 195,
+      "Veg. Burger": 155,
+      "Chicken Burger": 225,  // took highest duplicate
+      "Cheese Burger": 325,
+      "Grill Fish Burger": 325,
+      "Additional Cheese": 55,
+      "Crispy Boom Burger": 295,
+      "Grill Chicken Burger": 275,
+      "Crunchy Fish Burger": 315,
+      "Crispy Paneer Burger": 325,
+      "Chicken Sesame Burger": 335,
+      "Chicken Suprime Burger": 315,
+      "Crunchy Chicken Burger": 275,
+      "1 Piece": 175,
+      "2 Pieces": 340,
+      "4 Pieces": 670,
+      "8 Pieces": 1280,
+      "Chicken Strips": 325,
+      "Hot Wings (6 pcs)": 335,
+      "Cheese Wings (6 pcs)": 385,
+      "Buffalo Wings (6 pcs)": 335,
+      "Chicken Lollipop (6 pcs)": 355,
+      "Chicken Drumsticks (6 pcs)": 325,
+      "Chicken 65": 375,
+      "Chicken Sekuwa": 295,
+      "Dragon Chicken": 445,
+      "Chicken Pakauda": 275,
+      "Chicken Chilly B/L": 325,
+      "Chicken Meat Ball": 325,
+      "Grill Wings (3 pcs)": 445,
+      "Grill Chicken (1 Kg)": 875,
+      "Grill Chicken (3 pcs)": 445,
+      "Chicken Sausage Chilly": 275,
+      "Chicken Sadheko (Fry/Boil)": 295,
+      "Spicy Ginger Wings (5 pcs)": 695,
+      "Xtreme": 165,
+      "Badam Juice": 145,
+      "Red Bull Red": 165,
+      "Real Juice (1ltr)": 365,
+      "Mineral Water": 35,
+      "Diet Coke (500ml)": 125,
+      "Coke/Fanta/Sprite/7up": 70,
+      "Dew/Mirinda/Pepsi/Slice": 70,
+      "Real Juice (400ml) per glass": 165,
+      "Coke/Fanta/Sprite/7up (1 Ltr)": 165,
+      "Dew/Mirinda/Pepsi/Slice (1 Ltr)": 165,
+      "Coke/Fanta/Sprite/7up (1.5 Ltr)": 245,
+      "Dew/Mirinda/Pepsi/Slice (1.5 Ltr)": 245,
+      "Coke/Fanta/Sprite/7up (2.25 Ltr)": 365,
+      "Dew/Mirinda/Pepsi/Slice (2.25 Ltr)": 365,
+      "Apple Cider/Somersby": 225,
+      "Tuborg 650ml": 535,
+      "Tuborg 330ml": 325,
+      "Tuborg/Gorkha Can": 425, // simplified
+      "Budweiser 650ml": 525,
+      "Budweiser 330ml": 295,
+      "Carlsberg Bottle": 595,
+      "Carlsberg Can": 425,
+      "Gorkha Strong 650ml": 445,
+      "Gorkha Strong 330ml": 245,
+      "Akira Large": 1125,
+      "Akira Small": 395,
+      "Canvas Large": 1125,
+      "Canvas Small": 395,
+      "Divine Large": 1045,
+      "Divine Small": 355,
+      "Porto Large": 3115,
+      "Porto Small": 995,
+      "Hinwa Large": 995,
+      "Hinwa Small": 355,
+      "JP Chenet Large": 2595,
+      "JP Chenet Small": 875,
+      "Robertson Large": 2155,
+      "Robertson Small": 725,
+      "JP Chenet Fruits Large": 2595,
+      "JP Chenet Fruits Small": 875,
+      "Big Master Large": 1045,
+      "Big Master Small": 355,
+      "Jacob’s Creek Large": 2555,
+      "Jacob’s Creek Small": 875,
+      "Chocolate Espresso Martini Large": 715,
+      "Chocolate Espresso Martini Small": 625,
+      "Irish Coffee": 615,
+      "Martini Espresso": 615,
+      "Black Russian": 595,
+      "Brava Bull": 775,
+      "Moudslide": 715,
+      "White Russian": 715
+    };
+
+    // Populate datalist
+    const datalist = document.getElementById("items");
+    Object.keys(itemsWithPrices).forEach(item => {
+      const opt = document.createElement("option");
+      opt.value = item;
+      datalist.appendChild(opt);
+    });
+
+    function truncate(number, decimals = 2) {
+      const factor = Math.pow(10, decimals);
+      return Math.floor(number * factor) / factor;
+    }
+
+    // Auto-fill price
+    document.getElementById('item').addEventListener('input', function () {
+      const priceField = document.getElementById('price');
+      const selectedItem = this.value.trim();
+      if (itemsWithPrices[selectedItem] !== undefined) {
+        priceField.value = itemsWithPrices[selectedItem];
+      } else {
+        priceField.value = '';
+      }
+    });
+
+    function calculateBill() {
+      const taxRate = 0.13;
+      const itemName = document.getElementById('item').value.trim();
+      const qty = Number(document.getElementById('qty').value);
+      const priceWithTax = Number(document.getElementById('price').value);
+      const resultDiv = document.getElementById('result');
+      const errorDiv = document.getElementById('error');
+
+      errorDiv.textContent = '';
+      resultDiv.textContent = '';
+
+      if (!itemName || !(itemName in itemsWithPrices)) {
+        errorDiv.textContent = '❌ Please select a valid item.';
+        return;
+      }
+      if (!qty || qty <= 0 || !Number.isInteger(qty)) {
+        errorDiv.textContent = '❌ Please enter a valid positive integer quantity.';
+        return;
+      }
+
+      const priceNoTax = truncate(priceWithTax / (1 + taxRate));
+      const subtotal = truncate(priceNoTax * qty);
+      const tax = truncate(subtotal * taxRate);
+      const grandTotal = truncate(subtotal + tax);
+
+      resultDiv.textContent =
+        `🧾 BILL SUMMARY:\n` +
+        `Item           : ${itemName}\n` +
+        `Quantity       : ${qty}\n` +
+        `Unit Price     : Rs. ${priceNoTax.toFixed(2)} (without tax)\n` +
+        `Unit Price     : Rs. ${priceWithTax.toFixed(2)} (with tax)\n` +
+        `Subtotal       : Rs. ${subtotal.toFixed(2)}\n` +
+        `Tax (13%)      : Rs. ${tax.toFixed(2)}\n` +
+        `Grand Total    : Rs. ${grandTotal.toFixed(2)}`;
+
+      resultDiv.focus();
+    }
+
+    document.getElementById('vatForm').addEventListener('submit', function (event) {
+      event.preventDefault();
+      calculateBill();
+    });
+  </script>
+</body>
+</html> -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VAT Billing Calculator</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #2c2f33;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      color: #d3d3d3;
+    }
+    .container {
+      background: #23272a;
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 700px;
+      width: 100%;
+      box-shadow: 0 12px 25px rgba(0, 0, 0, 0.6);
+      border: 1px solid #444c56;
+    }
+    h1 {
+      text-align: center;
+      color: #7289da;
+      margin-top: 0;
+    }
+    .item-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    input {
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #99aab5;
+      background: #2c2f33;
+      color: #d3d3d3;
+    }
+    input:focus {
+      border-color: #7289da;
+      outline: none;
+    }
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 14px;
+      background: #7289da;
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #5b6eae;
+    }
+    .result {
+      margin-top: 25px;
+      padding: 20px;
+      border: 1px solid #444c56;
+      border-radius: 10px;
+      background: #2c2f33;
+      font-family: Consolas, monospace;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>VAT Billing Calculator</h1>
+    <form id="vatForm">
+      <div id="items-container"></div>
+      <button type="submit">Calculate Bill</button>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    const items = {
+      "Chatpate":150,"Dry Papad":55,"Masala Papad":195,"Waiwai Sadeko":125,"French Fries":175,
+      "Veg Pakauda":185,"Chips Chilly":235,"Paneer Chilly":375,"Mushroom Chilly":235,"Aalu Sandheko":175,
+      "Paneer Pakauda":295,"Peanut Sandheko":175,"Cashew Nut Fried (100gm)":335,"Mutton Taas":415,"Mutton Chilly":445,
+      "Mutton Sadheko":415,"Mutton Chhoila":415,"Mutton Sekuwa":415,"Fish Sizzler":455,"Veg. Sizzler":355,
+      "Chicken Sizzler":455,"Chicken Chhoila":295,"Haas Ko Chhoila":345,"Mushroom Chhoila":255,"Fish Fry":345,
+      "Prawn Fry":555,"Fish Chilly":345,"Fish Finger":345,"Fish & Chips":415,"Prawn Chilly":575,
+      "Grill Fish (Per Kg)":845,"Local Dry Prawn Fry":295,"Veg Wrap":185,"Paneer Wrap":245,"Chicken Wrap":225,
+      "Mushroom Wrap":195,"Veg. Burger(r)":155,"Veg. Burger(c)":225,"Chicken Burger":225,"Cheese Burger":325,"Grill Fish Burger":325,
+      "Additional Cheese":55,"Crispy Boom Burger":295,"Grill Chicken Burger":275,"Crunchy Fish Burger":315,
+      "Crispy Paneer Burger":325,"Chicken Sesame Burger":335,"Chicken Suprime Burger":315,"Crunchy Chicken Burger":275,
+      "cfc 1 Piece":175,"cfc 2 Pieces":340,"cfc 4 Pieces":670,"cfc 8 Pieces":1280,"Chicken Strips":325,
+      "Hot Wings (6 pcs)":335,"Cheese Wings (6 pcs)":385,"Buffalo Wings (6 pcs)":335,"Chicken Lollipop (6 pcs)":355,
+      "Chicken Drumsticks (6 pcs)":325,"Chicken 65":375,"Chicken Sekuwa":295,"Dragon Chicken":445,
+      "Chicken Pakauda":275,"Chicken Chilly B/L":325,"Chicken Meat Ball":325,"Grill Wings (3 pcs)":445,
+      "Grill Chicken (1 Kg)":875,"Grill Chicken (3 pcs)":445,"Chicken Sausage Chilly":275,
+      "Chicken Sadheko (Fry/Boil)":295,"Spicy Ginger Wings (5 pcs)":695,"Xtreme":165,"Badam Juice":145,
+      "Red Bull Red":165,"Real Juice (1ltr)":365,"Mineral Water":35,"Diet Coke (500ml)":125,"Coke/Fanta/Sprite/7up":70
+    };
+
+    const vatRate = 0.13; // 13% VAT
+
+    const itemsContainer = document.getElementById('items-container');
+
+    function createItemRow() {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      row.innerHTML = `
+        <input list="itemList" class="item-name" placeholder="Search item..." />
+        <input type="number" class="item-price" placeholder="Price (Excl. VAT)" readonly />
+        <input type="number" class="item-qty" placeholder="Qty" min="1" />
+      `;
+      itemsContainer.appendChild(row);
+    }
+
+    const datalist = document.createElement('datalist');
+    datalist.id = 'itemList';
+    Object.keys(items).forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      datalist.appendChild(opt);
+    });
+    document.body.appendChild(datalist);
+
+    for (let i = 0; i < 6; i++) createItemRow();
+
+    itemsContainer.addEventListener('input', e => {
+      if (e.target.classList.contains('item-name')) {
+        const priceInput = e.target.parentElement.querySelector('.item-price');
+        const taxedPrice = items[e.target.value];
+        if(taxedPrice){
+          const priceExclVAT = taxedPrice / (1 + vatRate);
+          priceInput.value = priceExclVAT.toFixed(2);
+        } else {
+          priceInput.value = '';
+        }
+      }
+    });
+
+    function truncate(number, decimals=2) {
+      const factor = Math.pow(10, decimals);
+      return Math.floor(number * factor) / factor;
+    }
+
+    document.getElementById('vatForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const rows = document.querySelectorAll('.item-row');
+      let subtotal = 0;
+      let totalVAT = 0;
+      let billDetails = '🧾 BILL SUMMARY:\n';
+
+      rows.forEach((row, i) => {
+        const name = row.querySelector('.item-name').value;
+        const price = Number(row.querySelector('.item-price').value);
+        const qty = Number(row.querySelector('.item-qty').value);
+        if(name && price && qty>0){
+          const lineTotal = truncate(price * qty);
+          const lineVAT = truncate(lineTotal * vatRate);
+          subtotal += lineTotal;
+          totalVAT += lineVAT;
+          billDetails += `${i+1}. ${name} - Rs. ${price.toFixed(2)} x ${qty} = Rs. ${lineTotal.toFixed(2)} (VAT: Rs. ${lineVAT.toFixed(2)})\n`;
+        }
+      });
+
+      if(subtotal===0){
+        document.getElementById('result').textContent="❌ Please select at least one item with valid quantity.";
+        return;
+      }
+
+      const grandTotal = truncate(subtotal + totalVAT);
+      billDetails += `\nTotal (Excl. VAT): Rs. ${subtotal.toFixed(2)}`;
+      billDetails += `\nTotal VAT: Rs. ${totalVAT.toFixed(2)}`;
+      billDetails += `\nGrand Total (Incl. VAT): Rs. ${grandTotal.toFixed(2)}`;
+
+      document.getElementById('result').textContent = billDetails;
+    });
+  </script>
+</body>
+</html>
